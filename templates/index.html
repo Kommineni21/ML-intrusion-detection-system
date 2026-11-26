@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ML Intrusion Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <h1>Network Intrusion Detection</h1>
+      <p class="sub">Machine-learning traffic classifier</p>
+    </div>
+  </div>
+  <div id="model-status" class="pill pill-muted">Checking model…</div>
+</header>
+
+<main>
+  <!-- Session stats -->
+  <section class="stats" aria-label="Session statistics">
+    <div class="stat"><span class="stat-label">Flows analysed</span><span id="stat-total" class="stat-value">0</span></div>
+    <div class="stat"><span class="stat-label">Normal</span><span id="stat-benign" class="stat-value ok">0</span></div>
+    <div class="stat"><span class="stat-label">Intrusions</span><span id="stat-attacks" class="stat-value bad">0</span></div>
+    <div class="stat"><span class="stat-label">Anomalies flagged</span><span id="stat-anom" class="stat-value warn">0</span></div>
+  </section>
+
+  <div class="grid-2">
+    <!-- Single-flow analysis -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Analyse a traffic flow</h2>
+        <span class="hint">Load a real test-set sample or enter values</span>
+      </div>
+      <div class="presets" role="group" aria-label="Load sample">
+        {% for c in classes %}
+        <button type="button" class="chip" data-label="{{ c }}">{{ c }}</button>
+        {% endfor %}
+      </div>
+      <form id="predict-form" novalidate>
+        <div class="fields">
+          {% for f in features %}
+          <label class="field">
+            <span>{{ f }}</span>
+            <input type="number" step="any" min="0" name="{{ f }}" required>
+          </label>
+          {% endfor %}
+        </div>
+        <p id="sample-note" class="hint"></p>
+        <div class="actions">
+          <button type="submit" class="btn-primary">Run detection</button>
+          <button type="reset" class="btn-ghost">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Result -->
+    <section class="card" aria-live="polite">
+      <div class="card-head"><h2>Detection result</h2></div>
+      <div id="result" class="result empty">
+        <p>Submit a flow to see its classification, confidence and anomaly score.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Batch -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Batch analysis (CSV)</h2>
+      <span class="hint">Columns: {{ features|join(', ') }} &middot; optional <code>Label</code> column reports accuracy</span>
+    </div>
+    <form id="batch-form" class="batch-form">
+      <input type="file" id="batch-file" accept=".csv,text/csv" required>
+      <button type="submit" class="btn-primary">Analyse file</button>
+      <a class="btn-ghost" href="#" id="download-sample">Download sample CSV</a>
+    </form>
+    <div id="batch-result"></div>
+  </section>
+
+  <!-- History -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Detection history</h2>
+      <button type="button" id="clear-history" class="btn-ghost small">Clear</button>
+    </div>
+    <div class="table-wrap">
+      <table id="history">
+        <thead><tr><th>Time</th><th>Port</th><th>Prediction</th><th>Confidence</th><th>Anomaly</th><th>Actual</th></tr></thead>
+        <tbody><tr class="empty-row"><td colspan="6">No detections yet</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Model performance -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Model performance</h2>
+      <span id="model-meta" class="hint"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="comparison">
+        <thead><tr><th>Model</th><th>CV F1 (train)</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-score</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="anomaly-info" class="anomaly-info"></div>
+    <div id="figures" class="figures"></div>
+  </section>
+
+  <footer class="foot">
+    Trained on a synthetic dataset. Results are for demonstration and have not been validated on real network traffic.
+  </footer>
+</main>
+
+<script>window.IDS = {features: {{ features|tojson }}, classes: {{ classes|tojson }}};</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
